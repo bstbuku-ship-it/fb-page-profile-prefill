@@ -1,0 +1,50 @@
+{
+  "action": {
+    "default_icon": {
+      "128": "icons/icon128.png",
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    },
+    "default_title": "FB 专业主页预填助手"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "lexicon.js",
+        "shared.js",
+        "content.js"
+      ],
+      "matches": [
+        "https://www.facebook.com/*"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "description": "在 FB 专业主页上逐项填写、逐项保存预填资料，支持简体、台湾繁体、香港繁体和英语页面自动识别。",
+  "host_permissions": [
+    "https://www.facebook.com/*",
+    "https://api.github.com/*"
+  ],
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "minimum_chrome_version": "114",
+  "name": "FB 专业主页预填助手",
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "activeTab",
+    "scripting",
+    "debugger"
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "version": "0.1.0"
+}

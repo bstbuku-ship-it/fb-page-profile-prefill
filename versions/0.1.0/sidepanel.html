@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>FB 专业主页预填助手</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+<div class="head">
+  <div class="titlerow"><div class="title">FB 专业主页预填助手</div><button class="verpill" id="verPill" type="button" title="点击检查更新">v…</button></div>
+  <div class="sub">预填好资料，点开始后逐项填写、逐项保存。页面语言自动识别：简体 / 台湾繁体 / 香港繁体 / 英语。</div>
+  <div class="page" id="pageBox">正在识别当前主页…</div>
+  <button class="linkbtn" id="reidentify" type="button">重新识别当前主页</button>
+</div>
+<div class="tabs">
+  <button type="button" id="tabFill" class="on">主页</button>
+  <button type="button" id="tabConfig">设置</button>
+  <button type="button" id="tabLog">日志</button>
+</div>
+<div class="tools" id="configView" hidden>
+  <div class="btnrow" style="margin-top:0">
+    <button class="ghost" id="saveConfig" type="button">保存配置</button>
+    <button class="ghost" id="exportConfig" type="button">导出配置</button>
+    <button class="ghost" id="importConfig" type="button">导入配置</button>
+  </div>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <div class="rowline"><span class="savedtip" id="savedTip">改完点「保存配置」，下次打开还在</span>
+    <button class="linkbtn" id="reloadConfig" type="button">重新读取 配置文件.json</button>
+    <button class="linkbtn" id="resetConfig" type="button">恢复默认</button>
+  </div>
+  <div class="rowline"><span>已有内容时</span>
+    <div class="seg" id="overwrite">
+      <button type="button" data-v="cover">覆盖</button><button type="button" data-v="fill">只补空</button>
+    </div>
+  </div>
+  <div class="rowline"><span>某项失败时</span>
+    <div class="seg" id="failMode">
+      <button type="button" data-v="stop">停下等处理</button><button type="button" data-v="skip">跳过继续</button>
+    </div>
+  </div>
+  <div class="rowline"><span>页面结构</span>
+    <button class="linkbtn" id="diagnose" type="button">导出诊断</button>
+  </div>
+  <div class="guide">
+    <b>使用教程</b>
+    <ol>
+      <li>第一次用：先在「主页」页把 16 项预设改成你要填的内容，勾选这次要跑的项，空着的项自动跳过。</li>
+      <li>多个浏览器共用同一份配置：在「设置」点「导出配置」，把导出的「配置文件.json」放进插件文件夹，替换里面同名的文件（和 manifest.json 在同一层）。之后每个浏览器加载这个插件文件夹，第一次打开就会自动读取这份配置，不用逐个再填。</li>
+      <li>开始填写：在浏览器里切换为专业主页身份并打开该主页，核对侧边栏顶部的主页名，点「开始逐项填写并保存」，等它逐项填完保存，不要动这个标签页。</li>
+    </ol>
+    <button class="linkbtn" id="openTutorial" type="button">打开在线教程</button>
+  </div>
+</div>
+<div class="rowline fillbar"><span id="count2"></span><button class="linkbtn" id="selectAll2" type="button">全选可做项</button></div>
+<div class="list" id="list"></div>
+<div class="logview" id="logView" hidden>
+  <div class="rowline"><b>运行日志</b><button class="linkbtn" id="clearLog" type="button">清空</button></div>
+  <div id="logList" class="loglist">还没有运行记录</div>
+</div>
+<div class="foot">
+  <div class="progline">运行进度：<span id="progText">未开始</span></div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <button class="start" id="start" type="button" disabled>开始逐项填写并保存</button>
+  <div class="btnrow">
+    <button class="ghost" id="resume" type="button" hidden>继续</button>
+    <button class="ghost danger" id="stop" type="button" hidden>停止</button>
+  </div>
+  <div class="small">开始前再次核对主页名；每项保存成功才进下一项；结果清单显示原值 → 新值。</div>
+  <div class="results" id="results"></div>
+</div>
+<div class="updback" id="updBack" hidden>
+  <div class="updbox">
+    <div class="updtitle" id="updTitle">发现新版本</div>
+    <div class="updver" id="updVer"></div>
+    <div class="updlog" id="updLog"></div>
+    <div class="btnrow">
+      <button class="ghost" id="updLater" type="button">稍后再说</button>
+      <button class="ghost" id="updIgnore" type="button">忽略此版本</button>
+      <button class="ghost updgo" id="updGo" type="button">去下载更新</button>
+    </div>
+  </div>
+</div>
+<div class="updback" id="guideBack" hidden>
+  <div class="updbox">
+    <div class="updtitle">第一次使用，先看这三步</div>
+    <div class="updlog guide-steps">1. 先预填配置：在「主页」页把 16 项改成你要填的内容，勾选这次要跑的项，空着的自动跳过。改完会自动保存，下次打开还在。
+
+2. 多个浏览器共用：在「设置」点「导出配置」，把导出的「配置文件.json」放进插件文件夹，替换里面同名的文件（和 manifest.json 在同一层）。之后每个浏览器加载这个插件文件夹，第一次打开就会自动读取这份配置，不用逐个浏览器再填一遍。
+
+3. 开始填写：切换为专业主页身份并打开该主页，核对侧边栏顶部的主页名，点「开始逐项填写并保存」，等它逐项填完，不要动这个标签页。
+
+以后想再看，在「设置」页底部有使用教程。</div>
+    <div class="btnrow">
+      <button class="ghost updgo" id="guideOk" type="button">知道了，开始预填</button>
+    </div>
+  </div>
+</div>
+<script src="lexicon.js"></script>
+<script src="shared.js"></script>
+<script src="sidepanel.js"></script>
+</body>
+</html>

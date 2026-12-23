@@ -1,0 +1,53 @@
+{
+  "_说明": "FB专业主页预填助手默认配置文件。直接改这个文件里的值，插件打开时自动读取；把导出的配置改名为 配置文件.json 放回插件目录即可替换。删掉这个文件，所有预填框变空白。",
+  "settings": {
+    "version": 1,
+    "templateName": "默认模板",
+    "values": {
+      "bio": "May God bless your day.",
+      "currentCity": "美国",
+      "hometown": "美国",
+      "languages": "英语",
+      "reviews": "关",
+      "price": "$",
+      "address": "350 Fifth Avenue, New York, NY, United States",
+      "hours": "24小时营业",
+      "serviceArea": "纽约",
+      "diversity": "原住民商家",
+      "links": "",
+      "travel": "美国",
+      "social": "",
+      "email": "",
+      "phone": "",
+      "messenger": "Abundant Grace",
+      "media": "",
+      "mediaLink": "",
+      "socialPlatform": "Instagram",
+      "travelDate": "",
+      "addressCity": "New York, NY",
+      "addressZip": "10118",
+      "addressDistrict": "Manhattan"
+    },
+    "checked": {
+      "bio": true,
+      "currentCity": true,
+      "hometown": true,
+      "languages": true,
+      "reviews": true,
+      "price": true,
+      "address": true,
+      "hours": true,
+      "serviceArea": true,
+      "diversity": true,
+      "links": true,
+      "travel": true,
+      "social": true,
+      "email": true,
+      "phone": true,
+      "messenger": false,
+      "media": true
+    },
+    "overwrite": "fill",
+    "failMode": "skip"
+  }
+}
