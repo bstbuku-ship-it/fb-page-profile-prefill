@@ -64,3 +64,21 @@ select,input[type=text],textarea{border:1px solid #ccd0d5;border-radius:8px;back
 .updgo{background:#1877f2!important;border-color:#1877f2!important;color:#fff!important;font-weight:700}
 .guide{border-top:1px solid #e4e6eb;padding-top:12px;line-height:1.6}
 .guide ol{margin:8px 0 0;padding-left:20px;display:grid;gap:8px}
+.loc{font-size:12px;font-weight:400;color:#65676b}
+.ptabs{display:flex;gap:6px;margin-top:8px}
+.ptabs button{flex:1;padding:7px 0;border:1px solid #d5dae3;background:#fff;border-radius:9px;font-size:13px;cursor:pointer;color:#1c1e21}
+.ptabs button.on{background:#1877f2;color:#fff;border-color:#1877f2;font-weight:700}
+.ptabs button.empty{color:#9aa3b2}
+.libbox{margin-top:6px;background:#f5f8ff;border:1px solid #dbe7ff;border-radius:8px;padding:8px}
+.libhead{font-size:12px;color:#2563eb;margin-bottom:6px}
+.librow{display:flex;gap:6px;margin-bottom:6px}
+.librow .val{flex:1;min-width:0}
+.libdel{border:0;background:none;color:#c00;cursor:pointer;flex:none}
+.libadd{margin-top:2px}
+.travelrow{display:grid;grid-template-columns:1fr 150px;gap:6px;margin-top:6px;align-items:center}
+.travelrow input{width:100%}
+.traveladd{margin-top:6px;padding:6px 12px;border:1px solid var(--border,#d0d7de);border-radius:8px;background:transparent;cursor:pointer}
+.traveldel{padding:6px 0;border:1px solid var(--border,#d0d7de);border-radius:8px;background:transparent;cursor:pointer;font-size:12px}
+.switchrow{display:flex;gap:6px;margin-top:6px}
+.switchrow button{flex:1;padding:8px 0;border:1px solid var(--border,#d0d7de);border-radius:8px;background:transparent;cursor:pointer;font-size:14px}
+.switchrow button.on{background:#1877f2;color:#fff;border-color:#1877f2;font-weight:600}

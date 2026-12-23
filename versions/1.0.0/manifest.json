@@ -8,14 +8,12 @@
     "default_title": "FB 专业主页预填助手"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "app/background.js"
   },
   "content_scripts": [
     {
       "js": [
-        "lexicon.js",
-        "shared.js",
-        "content.js"
+        "app/content.js"
       ],
       "matches": [
         "https://www.facebook.com/*"
@@ -44,7 +42,7 @@
     "debugger"
   ],
   "side_panel": {
-    "default_path": "sidepanel.html"
+    "default_path": "app/sidepanel.html"
   },
-  "version": "0.1.0"
+  "version": "1.0.0"
 }

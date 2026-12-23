@@ -1,3 +1,466 @@
+// 词表：FB 改版或语言说法变化时只改这个文件。
+// 语言键：zh = 简体中文，tw = 台湾繁体，hk = 香港繁体，en = 英语，gt = Google 翻译繁体（兜底说法）。
+(function (root) {
+  "use strict";
+  var L = {
+    // 语言识别特征词（按页面实际文字，不只看 lang 标记）
+    langMarkers: {
+      zh: ["个人资料", "联系信息", "保存", "取消", "主页", "简介", "添加", "编辑", "设置"],
+      tw: ["個人檔案", "聯絡資料", "儲存", "粉絲專頁", "新增", "編輯", "設定", "詳細資料"],
+      hk: ["簡介", "聯絡資料", "儲存", "專頁", "新增", "編輯", "設定", "私隱", "電郵"],
+      en: ["Save", "Cancel", "Edit", "About", "Contact info", "Category", "Settings", "Add"],
+      gt: ["信差", "姓名", "儲存", "編輯", "新增", "設定"]
+    },
+    save: { zh: ["保存"], tw: ["儲存"], hk: ["儲存"], en: ["Save"], gt: ["儲存", "保存"] },
+    addTravelPlace: { zh: ["添加你去过的地方", "添加地点"], tw: ["新增你去過的地方", "新增地點"], hk: ["新增你去過嘅地方", "新增地點"], en: ["Add a place you", "Add place"], gt: ["添加你去過的地方"] },
+    cancel: { zh: ["取消"], tw: ["取消"], hk: ["取消"], en: ["Cancel"], gt: ["取消"] },
+    edit: { zh: ["编辑"], tw: ["編輯"], hk: ["編輯"], en: ["Edit"], gt: ["編輯"] },
+    // 主页名识别时要排除的固定入口文字
+    fixedTexts: ["管理公共主页", "管理粉絲專頁", "管理專頁", "Manage Page", "公共主页", "粉絲專頁", "專頁", "Page",
+      "切换主页", "切換粉絲專頁", "Switch Page", "主页", "首頁", "Home", "Facebook", "Meta Business Suite"],
+    switchIntoPageHints: ["切换为", "切換為", "Switch into"],
+    switchToProfileHints: ["切换为个人", "切換為個人", "Switch to your profile", "Switch to profile"],
+    // 限制/验证提示：出现就立即停
+    restrictionHints: ["验证码", "驗證碼", "身份验证", "身分驗證", "身份驗證", "操作过于频繁", "操作過於頻繁",
+      "暂时被限制", "暫時被限制", "我们限制了", "我們限制了", "安全检查", "安全檢查", "确认你的身份", "確認你的身分",
+      "captcha", "security check", "confirm your identity", "temporarily blocked", "rate limit", "try again later",
+      "你暂时无法", "你暫時無法", "账户已被限制", "帳戶已被限制", "帳號已被限制"],
+    successHints: ["已保存", "已儲存", "保存成功", "儲存成功", "已更新", "已更新", "saved", "updated"],
+    // 每项的入口/行标签（四语，顺序 zh/tw/hk/en，gt 兜底）
+    labels: {
+      bio: { zh: ["关于你", "个性签名", "编辑个性签名"], tw: ["關於你", "編輯個人簡介"], hk: ["關於你", "編輯個人簡介"], en: ["About you", "Edit bio"], gt: ["關於你"] },
+      category: { zh: ["类别", "编辑类别"], tw: ["類別", "編輯類別"], hk: ["類別", "編輯類別"], en: ["Category", "Edit categories"], gt: ["類別"] },
+      currentCity: { zh: ["所在地（城市或乡镇）", "所在地"], tw: ["現居城市或鄉鎮", "現居城市"], hk: ["現居城市"], en: ["Current city or town", "Current city"], gt: ["現居城市"] },
+      hometown: { zh: ["家乡"], tw: ["家鄉"], hk: ["家鄉"], en: ["Hometown"], gt: ["家鄉"] },
+      languages: { zh: ["语言"], tw: ["語言"], hk: ["語言"], en: ["Languages"], gt: ["語言"] },
+      reviews: { zh: ["评分与点评"], tw: ["評分與評論", "評分和評論"], hk: ["評分與評論"], en: ["Ratings and reviews", "Reviews"], gt: ["評分與評論"] },
+      price: { zh: ["价格范围"], tw: ["價格範圍"], hk: ["價格範圍"], en: ["Price range"], gt: ["價格範圍"] },
+      address: { zh: ["地址", "添加地址"], tw: ["地址", "新增地址"], hk: ["地址", "新增地址"], en: ["Address", "Add address"], gt: ["地址"] },
+      hours: { zh: ["营业时间"], tw: ["營業時間"], hk: ["營業時間"], en: ["Hours", "Business hours"], gt: ["營業時間"] },
+      serviceArea: { zh: ["服务地区"], tw: ["服務區域"], hk: ["服務區域"], en: ["Service area"], gt: ["服務區域"] },
+      diversity: { zh: ["支持多元化", "多元化群体信息", "多元化信息", "多元化"], tw: ["多元化資訊"], hk: ["多元化資訊"], en: ["Diversity info"], gt: ["多元化資訊"] },
+      links: { zh: ["网站、博客、作品集", "链接", "编辑链接"], tw: ["連結", "編輯連結"], hk: ["連結", "編輯連結"], en: ["Links", "Edit links"], gt: ["連結"] },
+      travel: { zh: ["旅行经历", "旅行", "地点"], tw: ["旅遊", "地標"], hk: ["旅遊", "地點"], en: ["Travel", "Places"], gt: ["旅遊"] },
+      social: { zh: ["社交媒体链接", "社交媒体"], tw: ["社群媒體"], hk: ["社交媒體"], en: ["Social media"], gt: ["社交媒體"] },
+      email: { zh: ["电子邮箱", "邮箱"], tw: ["電子郵件"], hk: ["電郵"], en: ["Email"], gt: ["電子郵件"] },
+      phone: { zh: ["电话", "手机号码", "电话号码"], tw: ["電話", "手機號碼", "電話號碼"], hk: ["電話", "電話號碼"], en: ["Phone", "Mobile number", "Phone number"], gt: ["電話"] },
+      messenger: { zh: ["Messenger"], tw: ["Messenger"], hk: ["Messenger"], en: ["Messenger"], gt: ["Messenger"] },
+      media: { zh: ["添加宣传素材", "宣传素材"], tw: ["媒體宣傳資料"], hk: ["媒體宣傳資料"], en: ["Media kit"], gt: ["媒體宣傳資料"] }
+    },
+    // 每项所在 region 的名字（真机检查确认：region aria-label=项名，里面 h3 标题+整行 role=button 入口；
+    // 入口文字常是占位提示不等于标题，按标题文字找会点到 h3 打不开）
+    regions: {
+      bio: { zh: ["个性签名"], tw: ["個人簡介"], hk: ["個人簡介"], en: ["Bio"], gt: ["個人簡介"] },
+      category: { zh: ["类别"], tw: ["類別"], hk: ["類別"], en: ["Category"], gt: ["類別"] },
+      currentCity: { zh: ["地点"], tw: ["地點"], hk: ["地點"], en: ["Location"], gt: ["地點"] },
+      hometown: { zh: ["家乡"], tw: ["家鄉"], hk: ["家鄉"], en: ["Hometown"], gt: ["家鄉"] },
+      languages: { zh: ["语言"], tw: ["語言"], hk: ["語言"], en: ["Languages"], gt: ["語言"] },
+      reviews: { zh: ["评分与点评"], tw: ["評分與評論"], hk: ["評分與評論"], en: ["Ratings and reviews", "Reviews"], gt: ["評分與評論"] },
+      price: { zh: ["价格范围"], tw: ["價格範圍"], hk: ["價格範圍"], en: ["Price range"], gt: ["價格範圍"] },
+      address: { zh: ["地址"], tw: ["地址"], hk: ["地址"], en: ["Address"], gt: ["地址"] },
+      hours: { zh: ["营业时间"], tw: ["營業時間"], hk: ["營業時間"], en: ["Hours"], gt: ["營業時間"] },
+      serviceArea: { zh: ["服务地区"], tw: ["服務區域"], hk: ["服務區域"], en: ["Service area"], gt: ["服務區域"] },
+      diversity: { zh: ["多元化群体信息", "多元化"], tw: ["多元化群體資訊", "多元化資訊"], hk: ["多元化群體資訊", "多元化資訊"], en: ["Diversity information", "Diversity info", "Diversity"], gt: ["多元化群體資訊", "多元化資訊"] },
+      links: { zh: ["链接"], tw: ["連結"], hk: ["連結"], en: ["Links"], gt: ["連結"] },
+      travel: { zh: ["旅行"], tw: ["旅遊"], hk: ["旅遊"], en: ["Travel"], gt: ["旅遊"] },
+      social: { zh: ["社交媒体"], tw: ["社群媒體"], hk: ["社交媒體"], en: ["Social media"], gt: ["社交媒體"] },
+      email: { zh: ["邮箱"], tw: ["電子郵件"], hk: ["電郵"], en: ["Email"], gt: ["電子郵件"] },
+      phone: { zh: ["电话"], tw: ["電話"], hk: ["電話"], en: ["Phone"], gt: ["電話"] },
+      messenger: { zh: ["Messenger"], tw: ["Messenger"], hk: ["Messenger"], en: ["Messenger"], gt: ["Messenger"] },
+      media: { zh: ["宣传素材"], tw: ["媒體宣傳資料"], hk: ["媒體宣傳資料"], en: ["Media kit"], gt: ["媒體宣傳資料"] }
+    },
+    showMore: { zh: ["显示更多"], tw: ["顯示更多"], hk: ["顯示更多"], en: ["Show more", "See more"], gt: ["顯示更多"] },
+    // 搜索点选：常用预设值在各语言下要打的搜索词 + 期望建议的写法
+    searchTerms: {
+      "数字内容创作者": { zh: "数字内容创作者", tw: "數位創作者", hk: "數碼創作者", en: "Digital creator", gt: "數位創作者",
+        expect: ["数字内容创作者", "數位創作者", "數碼創作者", "Digital creator"] },
+      "个人博客": { zh: "个人博客", tw: "個人部落格", hk: "個人網誌", en: "Personal blog", gt: "個人部落格",
+        expect: ["个人博客", "個人部落格", "個人網誌", "Personal blog"] },
+      "艺术家": { zh: "艺术家", tw: "藝術家", hk: "藝術家", en: "Artist", gt: "藝術家",
+        expect: ["艺术家", "藝術家", "Artist"] },
+      "美国": { zh: "美国", tw: "美國", hk: "美國", en: "United States", gt: "美國",
+        expect: ["美国", "美國", "United States"] },
+      "纽约": { zh: "纽约", tw: "紐約", hk: "紐約", en: "New York", gt: "紐約",
+        expect: ["纽约州纽约市纽约", "纽约", "紐約", "New York, New York", "New York"] },
+      "英语": { zh: "英语", tw: "英語", hk: "英語", en: "English", gt: "英語",
+        expect: ["英语", "英語", "English"] }
+    },
+    priceOptions: {
+      1: ["$", "$便宜", "$ Inexpensive", "$Inexpensive"],
+      2: ["$$", "$$适中", "$$適中", "$$ Moderate"],
+      3: ["$$$", "$$$贵", "$$$昂貴", "$$$ Expensive"],
+      4: ["$$$$", "$$$$奢侈", "$$$$奢華", "$$$$ Ultra high-end"]
+    },
+    hoursAlwaysOpen: { zh: ["始终营业", "24 小时营业", "24小时营业", "全天营业"], tw: ["始終營業", "24 小時營業", "24小時營業", "全天營業"],
+      hk: ["始終營業", "24小時營業"], en: ["Always open", "Open 24 hours", "24 hours"], gt: ["始終營業"] },
+    hoursBlockedHints: ["必须先添加营业地址", "必須先新增營業地址", "add a business address before"],
+    // 多元化 10 个勾选项：键为简体名
+    diversityOptions: {
+      "亚裔商家": ["亚裔商家", "Asian-owned"],
+      "黑人商家": ["黑人商家", "非裔商家", "Black-owned"],
+      "拉丁裔商家": ["拉丁裔商家", "Hispanic or Latino-owned"],
+      "LGBTQ+ 商家": ["LGBTQ+ 商家", "LGBTQ+-owned"],
+      "原住民商家": ["原住民商家", "Indigenous-owned"],
+      "太平洋岛民商家": ["太平洋岛民商家", "Pacific Islander-owned"],
+      "退伍军人商家": ["退伍军人商家", "Veteran-owned"],
+      "女性商家": ["女性商家", "Women-owned"]
+    },
+    mediaTitle: { zh: ["标题"], tw: ["標題"], hk: ["標題"], en: ["Title"], gt: ["標題"] },
+    mediaLink: { zh: ["链接"], tw: ["連結"], hk: ["連結"], en: ["Link"], gt: ["連結"] },
+    addressCity: { zh: ["市/县", "城市"], tw: ["城市"], hk: ["城市"], en: ["City/Town", "City"], gt: ["城市"] },
+    addressZip: { zh: ["邮编"], tw: ["郵遞區號"], hk: ["郵遞區號"], en: ["ZIP code", "ZIP"], gt: ["郵遞區號"] },
+    socialAccount: { zh: ["账号"], tw: ["帳號"], hk: ["帳戶"], en: ["Account"], gt: ["帳號"] },
+    socialPlatforms: ["Instagram", "X（原 Twitter）", "X", "Threads", "TikTok", "YouTube", "Snapchat", "LinkedIn", "Pinterest", "Reddit", "Twitch"]
+  };
+  root.FB_LEXICON = L;
+  if (typeof module !== "undefined" && module.exports) module.exports = L;
+})(typeof self !== "undefined" ? self : this);
+
+// 共享纯逻辑：16 项定义（主页类别已按用户要求删掉，创建主页时必填不用再填）、文本规范化/匹配、预设解析、存储迁移。
+// 侧边栏、页面脚本、node 测试共用这一份，避免三处各写一套。
+(function (root) {
+  "use strict";
+
+  var SETTINGS_VERSION = 1;
+
+  // page = 简介编辑区 URL 后缀；kind = 填写方式
+  var ITEMS = [
+    { id: "bio", name: "个性签名", preset: "May God bless your day.", hint: "直接输入，最多255字，可换行。示例：May God bless your day.", page: "directory_intro", kind: "text" },
+    { id: "currentCity", name: "居住地点", preset: "美国", hint: "搜索点选，可只选国家。示例：美国（也可填城市，如 纽约）", page: "directory_personal_details", kind: "search", single: true },
+    { id: "hometown", name: "家乡", preset: "美国", hint: "搜索点选，可只选国家；下面选到访日期，空着用去年的今天。示例：美国", page: "directory_personal_details", kind: "search", single: true },
+    { id: "languages", name: "语言", preset: "英语", hint: "搜索点选，最多10项，多个用顿号隔开。示例：英语、中文", page: "directory_personal_details", kind: "search" },
+    { id: "reviews", name: "评分与点评", preset: "关", hint: "点开关选开或关，默认关。页面没有这个开关会自动跳过", page: "directory_basic_info", kind: "toggle" },
+    { id: "price", name: "价格范围", preset: "$", hint: "下拉选一个：$ 最便宜，$$$$ 最贵", page: "directory_basic_info", kind: "price" },
+    { id: "address", name: "地址", preset: "350 Fifth Avenue, New York, NY, United States", hint: "街道, 城市, 州, 国家；下面市/县、邮编、片区按页面框填", tag: "先填", page: "directory_basic_info", kind: "address" },
+    { id: "hours", name: "营业时间", preset: "24 小时营业", hint: "下拉选一个。须先保存地址才能填", tag: "后填", page: "directory_basic_info", kind: "hours" },
+    { id: "serviceArea", name: "服务地区", preset: "纽约", hint: "搜索点选，只能选城市不能只选国家。示例：纽约", tag: "已修正", page: "directory_basic_info", kind: "search" },
+    { id: "diversity", name: "多元化", preset: "原住民商家", hint: "可多选，默认只勾原住民商家", page: "directory_basic_info", kind: "diversity" },
+    { id: "links", name: "链接", preset: "", hint: "直接输入网址。示例：https://m.me/12341234123412（空着跳过）", page: "directory_links", kind: "text" },
+    { id: "travel", name: "旅行地点", preset: "美国", hint: "最多 4 个地点，左边填国家、右边选日期，日期空着用去年的今天。示例：美国", page: "directory_travel", kind: "search" },
+    { id: "social", name: "社交媒体", preset: "", hint: "先下拉选平台（页面没有 Facebook 选项），再填账号。示例：Instagram + 账号名", page: "directory_contact_info", kind: "social" },
+    { id: "email", name: "电子邮箱", preset: "", hint: "直接输入邮箱。示例：name@gmail.com（空着跳过）", page: "directory_contact_info", kind: "text" },
+    { id: "phone", name: "电话号码", preset: "", hint: "国家码+号码。示例：+19998887766（空着跳过）", page: "directory_contact_info", kind: "phone" },
+    { id: "media", name: "宣传素材", preset: "", hint: "标题+链接两个必填。示例：标题 Message us，链接 https://m.me/12341234123412", page: "directory_contact_info", kind: "media" }
+  ];
+
+  // 每项在专业主页简介里的位置（标题副标题用）
+  var PAGE_LABELS = {
+    directory_intro: "简介-更新签名",
+    directory_personal_details: "简介-个人详情",
+    directory_basic_info: "简介-详细信息",
+    directory_links: "简介-链接",
+    directory_travel: "简介-旅行",
+    directory_contact_info: "简介-联系信息"
+  };
+  // 每项固定三个预设（预设一/二/三），填写时每项在自己填了的预设里随机抽一套，全空跳过
+  var MAX_PRESETS = 3;
+  var PRESET_EXTRA_FIELDS = {
+    address: ["addressCity", "addressZip", "addressDistrict"],
+    media: ["mediaLink"],
+    social: ["socialPlatform"],
+    travel: ["travelDate", "travel2", "travelDate2", "travel3", "travelDate3", "travel4", "travelDate4"]
+  };
+  function presetFields(item) { return [item.id].concat(PRESET_EXTRA_FIELDS[item.id] || []); }
+  function emptyPreset(item) {
+    var p = {};
+    presetFields(item).forEach(function (f) { p[f] = f === "socialPlatform" ? "Instagram" : f === "reviews" ? "关" : ""; });
+    return p;
+  }
+  function presetFilled(item, p) {
+    if (!p) return false;
+    if (item.id === "media") return !!(String(p.media || "").trim() && String(p.mediaLink || "").trim());
+    if (item.id === "travel") return ["travel", "travel2", "travel3", "travel4"].some(function (f) { return String(p[f] || "").trim(); });
+    return !!String(p[item.id] || "").trim();
+  }
+  function itemById(id) {
+    for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];
+    return null;
+  }
+
+  // 繁→简常用字映射（只收本插件词表/建议里会出现的字），匹配时简繁容错
+  var T2S = {
+    "數": "数", "創": "创", "個": "个", "網": "网", "誌": "志", "藝": "艺", "術": "术", "國": "国",
+    "紐": "纽", "約": "约", "語": "语", "營": "营", "業": "业", "時": "时", "間": "间", "區": "区",
+    "聯": "联", "絡": "络", "電": "电", "郵": "邮", "話": "话", "號": "号", "碼": "码", "標": "标",
+    "題": "题", "類": "类", "別": "别", "編": "编", "輯": "辑", "儲": "储", "簡": "简", "詳": "详",
+    "細": "细", "資": "资", "訊": "讯", "隱": "隐", "私": "私", "現": "现", "鄉": "乡", "鎮": "镇",
+    "點": "点", "歡": "欢", "組": "组", "經": "经", "歷": "历", "學": "学", "嗜": "嗜", "興": "兴",
+    "趣": "趣", "旅": "旅", "遊": "游", "歡": "欢", "愛": "爱", "團": "团", "體": "体", "關": "关",
+    "於": "于", "紹": "绍", "價": "价", "範": "范", "圍": "围", "適": "适", "貴": "贵", "華": "华",
+    "選": "选", "適": "适", "殘": "残", "障": "障", "礙": "碍", "東": "东", "裔": "裔", "亞": "亚",
+    "島": "岛", "民": "民", "灣": "湾", "臺": "台", "港": "港", "門": "门", "戶": "户", "帳": "账",
+    "號": "号", "碼": "码", "認": "认", "證": "证", "驗": "验", "頻": "频", "繁": "繁", "暫": "暂",
+    "檢": "检", "查": "查", "確": "确", "認": "认", "身": "身", "分": "分", "限": "限", "制": "制",
+    "刪": "删", "除": "除", "舊": "旧", "裡": "里", "這": "这", "個": "个", "們": "们", "為": "为",
+    "與": "与", "麼": "么", "還": "还", "進": "进", "過": "过", "來": "来", "開": "开", "關": "关",
+    "閉": "闭", "頁": "页", "粉": "粉", "絲": "丝", "專": "专", "管": "管", "理": "理", "切": "切",
+    "換": "换", "個": "个", "人": "人", "主": "主", "頁": "页", "顯": "显", "示": "示", "語": "语",
+    "言": "言", "設": "设", "置": "置", "帳": "账", "戶": "户", "區": "区", "域": "域", "搜": "搜",
+    "尋": "寻", "街": "街", "區": "区", "社": "社", "區": "区", "郵": "邮", "遞": "递", "區": "区",
+    "號": "号", "碼": "码", "區": "区", "域": "域", "地": "地", "圖": "图", "縣": "县", "市": "市"
+  };
+
+  function toSimplified(s) {
+    var out = "";
+    for (var i = 0; i < s.length; i++) out += T2S[s[i]] || s[i];
+    return out;
+  }
+
+  // 文本规范化：全半角、大小写、去括号后缀/冒号/星号/计数/多余空格、繁转简
+  function normalize(s) {
+    if (s == null) return "";
+    var t = String(s).normalize("NFKC").toLowerCase();
+    t = toSimplified(t);
+    t = t.replace(/[（(][^）)]*[）)]/g, "");        // 括号后缀，如（建議）/(required)
+    t = t.replace(/[:：*＊·•]/g, " ");
+    t = t.replace(/\b\d+\s*\/\s*\d+\b/g, " ");      // 1/3 这类计数
+    t = t.replace(/\s+/g, " ").trim();
+    t = t.replace(/\s*([,$])\s*/g, "$1");
+    return t;
+  }
+
+  function textMatches(candidate, targets) {
+    var c = normalize(candidate);
+    if (!c) return false;
+    for (var i = 0; i < targets.length; i++) {
+      if (c === normalize(targets[i])) return true;
+    }
+    return false;
+  }
+
+  // 在建议列表里找完全一致的一项；没有完全一致返回 -1（不乱选）
+  function pickExactSuggestion(suggestions, targets) {
+    for (var i = 0; i < suggestions.length; i++) {
+      if (textMatches(suggestions[i], targets)) return i;
+    }
+    return -1;
+  }
+
+  // 多值预设拆分：顿号/逗号/分号/斜杠分隔
+  // 在多个同文字元素里挑最内层/最小的那个（父容器文字相同但点击不会触发子元素处理）
+  function pickSmallestIndex(areas, depths) {
+    var best = -1;
+    for (var i = 0; i < areas.length; i++) {
+      if (best < 0 || areas[i] < areas[best] ||
+          (areas[i] === areas[best] && (depths[i] || 0) > (depths[best] || 0))) best = i;
+    }
+    return best;
+  }
+
+  function splitValues(s) {
+    if (!s) return [];
+    return String(s).split(/[、,，;；\/]/).map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+
+  // 多元化预设解析：
+  // “原住民 / 多元化（随机一项）”这类含“随机”的预设 → 每次运行在两项中随机抽一项；
+  // 用户改成具体名称（如“女性所有者、黑人所有者”）→ 按写的勾；
+  // 空 → 跳过。rand 可注入以便测试。
+  var DIVERSITY_RANDOM_POOL = ["原住民所有者", "多元化所有者"];
+  function parseDiversityPreset(value, rand) {
+    var v = String(value || "").trim();
+    if (!v) return { mode: "skip", picks: [] };
+    if (/随机|隨機|random/i.test(v)) {
+      var r = typeof rand === "function" ? rand() : Math.random();
+      var idx = Math.min(DIVERSITY_RANDOM_POOL.length - 1, Math.floor(r * DIVERSITY_RANDOM_POOL.length));
+      return { mode: "random", picks: [DIVERSITY_RANDOM_POOL[idx]], pool: DIVERSITY_RANDOM_POOL.slice() };
+    }
+    var picks = splitValues(v).map(function (name) {
+      if (name === "原住民") return "原住民所有者";
+      if (name === "多元化") return "多元化所有者";
+      return name;
+    });
+    return { mode: "fixed", picks: picks };
+  }
+
+  // 地址预设解析：123 Main St, New York, NY, United States → 街道/城市搜索词/邮编
+  function parseAddress(value) {
+    var v = String(value || "").trim();
+    if (!v) return null;
+    var zip = (v.match(/\b(\d{5}(?:-\d{4})?)\b/) || [])[1] || "";
+    var cityMatch = v.match(/([A-Za-z][A-Za-z .'-]*,\s*[A-Z]{2})\b/);
+    var cityTerm = cityMatch ? cityMatch[1].trim() : "";
+    var street = v;
+    if (cityTerm) street = v.slice(0, v.indexOf(cityTerm)).replace(/,\s*$/, "").trim();
+    else street = v.split(",")[0].trim();
+    return { street: street, cityTerm: cityTerm, zip: zip };
+  }
+
+  function defaultSettings() {
+    var values = {}, checked = {};
+    ITEMS.forEach(function (it) {
+      values[it.id] = it.preset;
+      checked[it.id] = !it.disabled;
+    });
+    values.mediaLink = "";
+    values.socialPlatform = "Instagram";
+    if (values.socialPlatform === "Facebook") values.socialPlatform = "Instagram";
+    values.travelDate = "";
+    values.travel2 = ""; values.travelDate2 = "";
+    values.travel3 = ""; values.travelDate3 = "";
+    values.travel4 = ""; values.travelDate4 = "";
+    values.addressCity = "New York, NY";
+    values.addressZip = "10118";
+    values.addressDistrict = "Manhattan";
+    var presets = {};
+    ITEMS.forEach(function (it) {
+      var p1 = emptyPreset(it);
+      presetFields(it).forEach(function (f) { p1[f] = values[f] || p1[f]; });
+      presets[it.id] = [p1, emptyPreset(it), emptyPreset(it)];
+    });
+    return {
+      version: SETTINGS_VERSION,
+      templateName: "默认模板",
+      values: values,
+      checked: checked,
+      overwrite: "fill",   // cover=覆盖 / fill=只补空
+      failMode: "skip",     // stop=停下等处理 / skip=跳过继续
+      presets: presets      // { 项id: [预设一, 预设二, 预设三] }
+    };
+  }
+
+  // 存储迁移：旧版本/缺字段时补默认值，用户已改的值保留；新版本默认值不盖掉用户已存设置
+  function migrateSettings(raw) {
+    var d = defaultSettings();
+    if (!raw || typeof raw !== "object") return d;
+    var values = Object.assign({}, d.values);
+    if (raw.values && typeof raw.values === "object") {
+      Object.keys(d.values).forEach(function (k) {
+        if (typeof raw.values[k] === "string") values[k] = raw.values[k].slice(0, 5000);
+      });
+    }
+    var checked = Object.assign({}, d.checked);
+    if (raw.checked && typeof raw.checked === "object") {
+      ITEMS.forEach(function (it) {
+        if (typeof raw.checked[it.id] === "boolean") checked[it.id] = raw.checked[it.id];
+      });
+    }
+    var out = {
+      version: SETTINGS_VERSION,
+      templateName: typeof raw.templateName === "string" ? raw.templateName : d.templateName,
+      values: values,
+      checked: checked,
+      overwrite: raw.overwrite === "cover" ? "cover" : "fill",
+      failMode: raw.failMode === "stop" ? "stop" : "skip",
+      presets: migratePresets(raw.presets, values, raw.library)
+    };
+    // values 与预设一保持一致（旧版/导出兼容）
+    ITEMS.forEach(function (it) {
+      presetFields(it).forEach(function (f) { out.values[f] = out.presets[it.id][0][f]; });
+    });
+    ITEMS.forEach(function (it) { if (it.disabled) out.checked[it.id] = false; });
+    if (out.values.socialPlatform === "Facebook") out.values.socialPlatform = "Instagram";
+    if (/随机/.test(out.values.diversity || "")) out.values.diversity = "原住民商家";
+    return out;
+  }
+
+  function cleanPreset(item, raw) {
+    var p = emptyPreset(item);
+    if (raw && typeof raw === "object") {
+      presetFields(item).forEach(function (f) {
+        if (typeof raw[f] === "string") p[f] = raw[f].slice(0, 5000);
+      });
+    }
+    if (p.socialPlatform === "Facebook") p.socialPlatform = "Instagram";
+    if (/随机/.test(p.diversity || "")) p.diversity = "原住民商家";
+    return p;
+  }
+  function migratePresets(rawPresets, values, oldLibrary) {
+    var out = {};
+    ITEMS.forEach(function (it) {
+      var list = [];
+      if (rawPresets && Array.isArray(rawPresets[it.id])) {
+        for (var i = 0; i < MAX_PRESETS; i++) list.push(cleanPreset(it, rawPresets[it.id][i]));
+      } else {
+        var p1 = emptyPreset(it);
+        presetFields(it).forEach(function (f) { p1[f] = values[f] || p1[f]; });
+        list = [p1, emptyPreset(it), emptyPreset(it)];
+        // 旧版预设库候选挪进预设二、预设三，不丢用户已填的
+        var old = oldLibrary && Array.isArray(oldLibrary[it.id]) ? oldLibrary[it.id] : [];
+        old.slice(0, 2).forEach(function (e, i) {
+          if (it.id === "media" && e && typeof e === "object") { list[i + 1].media = String(e.title || ""); list[i + 1].mediaLink = String(e.link || ""); }
+          else if (it.id === "social" && e && typeof e === "object") { list[i + 1].social = String(e.account || ""); list[i + 1].socialPlatform = String(e.platform || "Instagram"); }
+          else if (typeof e === "string") list[i + 1][it.id] = e;
+        });
+      }
+      out[it.id] = list;
+    });
+    return out;
+  }
+
+  // 开始填写前：每项在自己填了的预设（最多三套）里随机抽一套盖到 values 上，不改原设置；全空则清空该项走跳过
+  function applyPresets(settings, rand) {
+    var copy = JSON.parse(JSON.stringify(settings));
+    var picks = {};
+    var r = typeof rand === "function" ? rand : Math.random;
+    ITEMS.forEach(function (it) {
+      var list = (copy.presets && copy.presets[it.id]) || [];
+      var pool = [];
+      list.slice(0, MAX_PRESETS).forEach(function (p, i) { if (presetFilled(it, p)) pool.push({ p: p, i: i }); });
+      if (!pool.length) {
+        presetFields(it).forEach(function (f) { copy.values[f] = f === "socialPlatform" ? "Instagram" : ""; });
+        return;
+      }
+      var chosen = pool[Math.min(pool.length - 1, Math.floor(r() * pool.length))];
+      presetFields(it).forEach(function (f) { copy.values[f] = chosen.p[f] || ""; });
+      if (it.id === "social" && !copy.values.socialPlatform) copy.values.socialPlatform = "Instagram";
+      picks[it.id] = chosen.i + 1;
+    });
+    return { settings: copy, picks: picks };
+  }
+
+  function isEmptyValue(item, values) {
+    var v = String((values && values[item.id]) || "").trim();
+    if (item.id === "media") return !v || !String(values.mediaLink || "").trim();
+    if (item.id === "travel") return !["travel", "travel2", "travel3", "travel4"].some(function (f) { return String((values && values[f]) || "").trim(); });
+    return !v;
+  }
+
+  // 版本号比较：只认 数字.数字.数字（可带 v 前缀），认不出返回 null
+  function parseVersion(v) {
+    var m = String(v || "").trim().match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+    if (!m) return null;
+    return [Number(m[1]), Number(m[2]), Number(m[3])];
+  }
+  // a 比 b 新返回 1，一样 0，更旧 -1；任一认不出返回 null
+  function compareVersions(a, b) {
+    var pa = parseVersion(a), pb = parseVersion(b);
+    if (!pa || !pb) return null;
+    for (var i = 0; i < 3; i++) {
+      if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
+    }
+    return 0;
+  }
+
+  var api = {
+    SETTINGS_VERSION: SETTINGS_VERSION,
+    ITEMS: ITEMS,
+    itemById: itemById,
+    normalize: normalize,
+    toSimplified: toSimplified,
+    textMatches: textMatches,
+    pickExactSuggestion: pickExactSuggestion,
+    pickSmallestIndex: pickSmallestIndex,
+    splitValues: splitValues,
+    parseDiversityPreset: parseDiversityPreset,
+    DIVERSITY_RANDOM_POOL: DIVERSITY_RANDOM_POOL,
+    parseAddress: parseAddress,
+    defaultSettings: defaultSettings,
+    migrateSettings: migrateSettings,
+    isEmptyValue: isEmptyValue,
+    parseVersion: parseVersion,
+    compareVersions: compareVersions,
+    PAGE_LABELS: PAGE_LABELS,
+    MAX_PRESETS: MAX_PRESETS,
+    presetFields: presetFields,
+    presetFilled: presetFilled,
+    applyPresets: applyPresets,
+    applyLibrary: applyPresets
+  };
+  root.FB_SHARED = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof self !== "undefined" ? self : this);
+
 // 页面脚本：在 FB 专业主页简介编辑区逐项填写、逐项保存。
 // 状态存 chrome.storage.local，跨 directory_* 页面导航后自动续跑。
 (function () {
@@ -497,7 +960,8 @@
     if (!preset) d.setFullYear(d.getFullYear() - 1);
     if (isNaN(d)) d = new Date();
     var root = editorRoot() || document;
-    var box = editorInputs(root).filter(isDateBox)[0];
+    var boxes = editorInputs(root).filter(isDateBox);
+    var box = boxes.filter(function (b) { return !String(valueOf(b) || "").trim(); })[0] || boxes[0];
     if (!box) return; // 没日期框就不填，地点照常保存
     var lang = detectLang();
     var text = lang === "en"
@@ -555,6 +1019,9 @@
     if (item.id === "media" && (!value || !String(values.mediaLink || "").trim())) {
       return { status: "skipped", reason: "宣传素材标题和链接两个都必填，链接为空已跳过", old: "", next: value };
     }
+    if (item.id === "travel") {
+      value = ["travel", "travel2", "travel3", "travel4"].map(function (f) { return String(values[f] || "").trim(); }).filter(Boolean).join("、");
+    }
     if (item.id !== "diversity" && !value) {
       return { status: "skipped", reason: "预设为空，自动跳过", old: "", next: "" };
     }
@@ -578,7 +1045,7 @@
       }
     }
 
-    if (!overwrite && hasValue(findRegion(item))) return { status: "skipped", reason: "已有内容", old: "", next: value };
+    if (!overwrite && item.id !== "travel" && hasValue(findRegion(item))) return { status: "skipped", reason: "已有内容", old: "", next: value };
     var root;
     try { root = await openEditor(item); }
     catch (e) {
@@ -609,6 +1076,35 @@
         }
         var got = await typeInto(input, value, true);
         if (S.normalize(got) !== S.normalize(value)) throw new Error("填入后回读不一致：框里是「" + got + "」。");
+      } else if (item.id === "travel") {
+        var entries = [["travel", "travelDate"], ["travel2", "travelDate2"], ["travel3", "travelDate3"], ["travel4", "travelDate4"]]
+          .map(function (p) { return { place: String(values[p[0]] || "").trim(), date: values[p[1]] }; })
+          .filter(function (e) { return e.place; }).slice(0, 4);
+        var addedTravel = [];
+        for (var ei = 0; ei < entries.length; ei++) {
+          var planT = searchPlan(entries[ei].place);
+          var placeInputs = editorInputs(editorRoot()).filter(function (el) { return !isDateBox(el); });
+          var present = placeInputs.map(function (el) { return String(valueOf(el) || "").trim(); }).filter(Boolean)
+            .concat(chipTexts(editorRoot()));
+          if (present.some(function (t) { return samePlace(t, planT.expect); })) continue;
+          var emptyBox = placeInputs.filter(function (el) { return !String(valueOf(el) || "").trim(); })[0];
+          if (!emptyBox) {
+            var addBtn = findByText(wordsFor(L.addTravelPlace), "button, [role='button']");
+            if (!addBtn) throw new Error("旅行地点没有空行，也找不到「添加你去过的地方」按钮，已停下。");
+            var beforeCount = placeInputs.length;
+            await clickEl(addBtn);
+            await waitFor(function () {
+              return editorInputs(editorRoot()).filter(function (el) { return !isDateBox(el); }).length > beforeCount;
+            }, "旅行新行出现", 6000);
+            await sleep(jitter(500));
+          }
+          addedTravel.push(await searchSelect(item, planT.term, planT.expect));
+          await fillTravelDate(entries[ei].date);
+        }
+        if (!addedTravel.length) {
+          await closeEditorWithoutSave();
+          return { status: "skipped", reason: "已是目标值", old: oldValue, next: value };
+        }
       } else if (item.kind === "search") {
         var targets = S.splitValues(value);
         var added = [];
@@ -627,7 +1123,6 @@
           await closeEditorWithoutSave();
           return { status: "skipped", reason: "已是目标值", old: chipsBefore.join("、"), next: value };
         }
-        if (item.id === "travel") await fillTravelDate(values.travelDate);
         oldValue = oldValue || "";
       } else if (item.kind === "category") {
         var currentCount = Math.min(3, chipsBefore.filter(function (t) { return t.length <= 40; }).length);
@@ -829,7 +1324,7 @@
         var wantOn = /^(开|開|on|true)$/i.test(String(value).trim());
         var sw = candidates("[role='switch'], input[type='checkbox']", editorRoot())[0] ||
           candidates("[role='switch'], input[type='checkbox']")[0];
-        if (!sw) throw new Error("评分与点评编辑区里找不到开关。");
+        if (!sw) { await closeEditorWithoutSave(); return { status: "skipped", reason: "页面没有评分与点评开关，已跳过", old: "", next: value }; }
         var isOnNow = function () { return sw.checked === true || sw.getAttribute("aria-checked") === "true"; };
         if (isOnNow() === wantOn) { await closeEditorWithoutSave(); return { status: "skipped", reason: "已是目标值", old: value, next: value }; }
         await clickEl(sw.closest("label") || sw);
